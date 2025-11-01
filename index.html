@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GTA VI Countdown</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{
+    --fg:#e6edf3; --muted:#a3acb8; --accent:#f06; --glass: rgba(10,14,20,.42); --edge: rgba(255,255,255,.14);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;color:var(--fg);font-family: ui-sans-serif,-apple-system,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:#0b0f14;overflow:hidden}
+  #bg{position:fixed; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; filter:saturate(1.05) brightness(.72) contrast(1.05); z-index:-1; background:#0b0f14}
+  .veil{position:fixed; inset:0; background: radial-gradient(1200px 800px at 70% -10%, rgba(0,0,0,.25), rgba(0,0,0,.55)); pointer-events:none; z-index:0}
+  .wrap{position:relative; z-index:1; height:100%; padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); display:flex; flex-direction:column; gap:14px; align-items:center; justify-content:center; text-align:center; backdrop-filter:saturate(110%)}
+  h1{margin:0 0 4px; font-weight:900; letter-spacing:.4px; font-size: clamp(22px,5vw,40px); text-shadow:0 2px 16px rgba(0,0,0,.35)}
+  .when{color:var(--muted); font-size: clamp(12px,2.8vw,15px); text-shadow:0 2px 10px rgba(0,0,0,.4)}
+  .grid{width:min(740px, 96vw); display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin: 8px 0 4px}
+  .box{background: var(--glass); border: 1px solid var(--edge); border-radius: 14px; padding: 14px 8px; box-shadow:0 10px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.06); backdrop-filter: blur(6px)}
+  .num{font-weight:900; font-size: clamp(28px, 8.5vw, 60px); line-height:1; letter-spacing:1px; text-shadow:0 2px 12px rgba(0,0,0,.35)}
+  .label{margin-top:6px; color:var(--muted); text-transform:uppercase; letter-spacing:.18em; font-size:10px}
+  .fs{position: fixed; top:max(8px, env(safe-area-inset-top)); right:max(8px, env(safe-area-inset-right)); background: rgba(255,255,255,.12); color: var(--fg); border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; font-size: 12px; z-index:2}
+  .banner{position:fixed; left:0; right:0; bottom:0; display:none; place-items:center; padding:10px; font-size:12px; color:#0e0e0e; background:#ffd166}
+  @media (max-width:540px){ .grid{ grid-template-columns: repeat(2, 1fr) } }
+</style>
+</head>
+<body>
+  <video id="bg" autoplay muted playsinline loop preload="auto" poster="" disablepictureinpicture controlslist="nodownload noplaybackrate noremoteplayback"></video>
+  <div class="veil"></div>
+  <button class="fs" id="fs">Full screen</button>
+  <div class="banner" id="banner">Install this as an app: Share ▸ Add to Home Screen</div>
+
+  <div class="wrap">
+    <h1>GTA VI Countdown</h1>
+    <div class="when" id="when"></div>
+    <div class="grid">
+      <div class="box"><div class="num" id="d">–</div><div class="label">Days</div></div>
+      <div class="box"><div class="num" id="h">–</div><div class="label">Hours</div></div>
+      <div class="box"><div class="num" id="m">–</div><div class="label">Minutes</div></div>
+      <div class="box"><div class="num" id="s">–</div><div class="label">Seconds</div></div>
+    </div>
+    <div class="when" id="tip"></div>
+  </div>
+
+<script>
+// --- Config ---
+// Fixed global target so everyone syncs to the same moment:
+const TARGET = new Date(Date.UTC(2026, 4, 26, 0, 0, 0)); // 2026-05-26T00:00:00Z
+
+// Accept optional query params:
+//   ?video=<mp4-url>  (direct link to trailer clip)
+//   ?accent=%23f0f    (hex color for accent glow)
+// Example: https://your.link/?video=https%3A%2F%2Fcdn.example.com%2Fgta6.mp4&accent=%23ff00aa
+const params = new URLSearchParams(location.search);
+const videoURL = params.get('video');
+const accent = params.get('accent');
+
+if (accent) {
+  document.documentElement.style.setProperty('--accent', accent);
+  document.querySelectorAll('.fs').forEach(el=>el.style.borderColor='rgba(255,255,255,.18)');
+}
+
+// --- Elements ---
+const when = document.getElementById('when');
+const d = document.getElementById('d'), h=document.getElementById('h'), m=document.getElementById('m'), s=document.getElementById('s');
+const bg = document.getElementById('bg');
+const fsBtn = document.getElementById('fs');
+const tip = document.getElementById('tip');
+const banner = document.getElementById('banner');
+
+// --- Target text ---
+when.textContent = "Release: May 26, 2026 • 00:00 UTC • " +
+  new Date().toLocaleString([], {hour:'2-digit', minute:'2-digit', weekday:'short', month:'short', day:'numeric'});
+
+// --- Tick ---
+function tick(){
+  const now = new Date();
+  let diff = Math.max(0, TARGET - now);
+  const days = Math.floor(diff / 86400000); diff -= days*86400000;
+  const hours = Math.floor(diff / 3600000); diff -= hours*3600000;
+  const mins = Math.floor(diff / 60000); diff -= mins*60000;
+  const secs = Math.floor(diff / 1000);
+  d.textContent = String(days);
+  h.textContent = String(hours).padStart(2,'0');
+  m.textContent = String(mins).padStart(2,'0');
+  s.textContent = String(secs).padStart(2,'0');
+}
+setInterval(tick, 250); tick();
+
+// --- Background video ---
+function setVideo(src){
+  if(!src) return;
+  bg.src = src;
+  bg.muted = true;
+  bg.playsInline = true;
+  bg.loop = true;
+  const p = bg.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(()=>{ tip.textContent = "Tap once to enable the background video."; });
+    window.addEventListener('touchstart', ()=>{ bg.play().catch(()=>{}); }, {once:true});
+  }
+}
+// default: no remote video to avoid hotlinking; you can pass ?video=
+// Example (host your own clip): https://yourdomain.com/gta6.mp4
+if (videoURL) setVideo(videoURL);
+
+// --- Fullscreen ---
+fsBtn.onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen();
+};
+
+// --- PWA install hint ---
+if (navigator.standalone === false || (window.matchMedia && window.matchMedia('(display-mode: browser)').matches)) {
+  // Show only when not already installed
+  setTimeout(()=> banner.style.display='grid', 1200);
+}
+
+// --- Service worker ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
